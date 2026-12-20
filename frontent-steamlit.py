@@ -1,5 +1,5 @@
 import streamlit as st
-from backend_langgraph import chatbot
+from langgraph_backend import chatbot
 from langchain_core.messages import AIMessageChunk, HumanMessage
 
 if "message_history" not in st.session_state:
