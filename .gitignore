@@ -5,3 +5,9 @@ env
 *.csv
 chroma_db
 __pycache__
+
+
+# SQLite database & temporary WAL/SHM files
+*.db
+*.db-shm
+*.db-wal
