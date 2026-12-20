@@ -1,44 +1,45 @@
 import streamlit as st
-from langgraph_backend import chatbot
-from langchain_core.messages import BaseMessage,HumanMessage,AIMessage 
+from backend_langgraph import chatbot
+from langchain_core.messages import AIMessageChunk, HumanMessage
 
-#message_history=[]
-# rather than using simple message_hitory dict use streamlit's built in dict session_state because as 
-# you press ENTER message history would reset so its useless ,Hence use session_state that reset when page
-# is refreshed
+if "message_history" not in st.session_state:
+    st.session_state["message_history"] = []
 
-if 'message_history' not in st.session_state:
-    st.session_state['message_history']=[]
+# Loading conversation history
+for message in st.session_state["message_history"]:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
 
-#loading conversation history 
-for message in st.session_state['message_history']:
-    with st.chat_message(message['role']):
-        st.text(message['content'])
-
-user_input=st.chat_input("Type Here: ") 
+user_input = st.chat_input("Type Here: ")
 
 if user_input:
-    #first add message to message history
-    st.session_state['message_history'].append({"role":"User","content":user_input})
+    # 1. Add user message to message history and display
+    st.session_state["message_history"].append(
+        {"role": "user", "content": user_input}
+    )
     with st.chat_message("user"):
-        st.text(user_input)
+        st.markdown(user_input)
 
-if user_input:
-    #first add message to message history
-    config = {"configurable": {"thread_id": "1"}}
-    response = chatbot.invoke(
-        {"messages": [HumanMessage(content=user_input)]}, config=config
-    )    
-    raw_content=response['messages'][-1].content
-    if isinstance(raw_content, list):
-        ai_message = "".join(
-            block.get("text", "")
-            for block in raw_content
-            if isinstance(block, dict)
-        )
-    else:
-        ai_message = raw_content
-    st.session_state['message_history'].append({"role":"assistant","content":ai_message})
+    # 2. Define a proper generator function for streaming
+    def generate_chunks():
+        for message_chunk, metadata in chatbot.stream(
+            {"messages": [HumanMessage(content=user_input)]},
+            config={"configurable": {"thread_id": "thread-1"}},
+            stream_mode="messages",
+        ):
+            if isinstance(message_chunk, AIMessageChunk):
+                content = message_chunk.content
+                if isinstance(content, list):
+                    for block in content:
+                        if isinstance(block, dict) and "text" in block:
+                            yield block["text"]
+                elif isinstance(content, str):
+                    yield content
+
+    # 3. Stream response and save to history
     with st.chat_message("assistant"):
-        st.text(ai_message)
- 
+        ai_message = st.write_stream(generate_chunks())
+
+    st.session_state["message_history"].append(
+        {"role": "assistant", "content": ai_message}
+    )
