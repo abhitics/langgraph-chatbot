@@ -1,6 +1,5 @@
 .env
 env
-*.txt
 *.pdf
 *.csv
 chroma_db
