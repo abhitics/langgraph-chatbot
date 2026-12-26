@@ -82,10 +82,20 @@ if user_input:
         st.markdown(user_input)
 
     # 2. Define a proper generator function for streaming
+    
+    #CONFIG ={"configurable": {"thread_id": str(st.session_state["thread_id"])}}
+    #replace above config with another config in a way that it create threads in langsmith dashboard as in 
+    # UI of the chatbot so the chats of different threads remain seperate
+
+    CONFIG={
+        "configurable": {"thread_id": str(st.session_state["thread_id"])},
+        "metadata":{"thread_id": str(st.session_state["thread_id"])},
+        "run_name":"chat_turn"
+    }
     def generate_chunks():
         for message_chunk, metadata in chatbot.stream(
             {"messages": [HumanMessage(content=user_input)]},
-            config={"configurable": {"thread_id": str(st.session_state["thread_id"])}},
+            config=CONFIG,
             stream_mode="messages",
         ):
             if isinstance(message_chunk, AIMessageChunk):
